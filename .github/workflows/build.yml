@@ -9,7 +9,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout source
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Set up Java
@@ -18,23 +18,20 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      # The Ubuntu runner already includes Android command-line tools.
-      # Do not use setup-android@v3: it attempts to install the retired
-      # SDK package named "tools", which caused the previous failure.
-      - name: Install Android SDK packages
-        run: |
-          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
-          yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
-      - name: Extract project
+      - name: Extract Android project
         run: |
           unzip -q dengdong-final-project.zip -d src
-          test -f src/dengdong-android/settings.gradle
-          test -f src/dengdong-android/app/build.gradle
+          test -f src/settings.gradle
+          test -f src/app/build.gradle
+          test -f src/gradlew
 
-      - name: Build APK
-        working-directory: src/dengdong-android
+      - name: Build debug APK
+        working-directory: src
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
@@ -43,4 +40,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: DengDong-APK
-          path: src/dengdong-android/app/build/outputs/apk/debug/app-debug.apk
+          path: src/app/build/outputs/apk/debug/app-debug.apk
